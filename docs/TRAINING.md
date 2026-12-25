@@ -84,6 +84,14 @@ Sobald beide lokalen Backends und die Website laufen, kannst du mit Python 3 auf
 python tests/smoke_api.py
 ```
 
+Der optionale Browsertest prüft den Modellvergleich und stellt sicher, dass nach einem Fahrzeugwechsel auch verspätete Antworten keinen alten Preis einblenden. Starte dafür beide trainierten lokalen Backends und das Frontend. Installiere Playwright in deiner Python-Umgebung auf dem Host.
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python tests/smoke_frontend.py
+```
+
 Die [Evaluation](EVALUATION.md) misst zusätzlich die Vorhersagefehler auf zurückgehaltenen Daten.
 
 ## Häufige Probleme

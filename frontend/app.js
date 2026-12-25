@@ -68,6 +68,7 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
 let backends = [];
 let activeBackend = null;
 let activeBackendIdx = 0;
+let estimatePayload = null;
 let lastEstimate = null;
 let activeTabId = "tab-basics";
 let tickRaf = 0;
@@ -790,7 +791,30 @@ function syncPressedButtons(selector, attr, currentVal) {
   });
 }
 
+function serializeVehicle() {
+  const fd = new FormData(formEl);
+  const optText = (name) => String(fd.get(name) || "").trim() || null;
+  return JSON.stringify({
+    brand: String(fd.get("brand") || "").trim(),
+    model: String(fd.get("model") || "").trim(),
+    model_year: yearEl.valueAsNumber,
+    milage: milageEl.valueAsNumber,
+    fuel_type: optText("fuel_type"),
+    engine: optText("engine"),
+    transmission: optText("transmission"),
+    ext_col: optText("ext_col"),
+    int_col: optText("int_col"),
+    accident: optText("accident"),
+    clean_title: optText("clean_title"),
+  });
+}
+
 function syncAllViews() {
+  // Presets, sliders and catalog updates can change fields without an input event.
+  if (estimatePayload !== null && estimatePayload !== serializeVehicle()) {
+    clearEstimate();
+  }
+
   comboboxes.forEach((cb) => cb.syncClear());
   syncYearControls(false);
   syncMilageControls(false);
@@ -1011,8 +1035,21 @@ function resetPendingEstimate() {
   }
 }
 
-formEl.addEventListener("reset", () => {
+function clearEstimate() {
   resetPendingEstimate();
+  cancelAnimationFrame(tickRaf);
+  estimatePayload = null;
+  lastEstimate = null;
+  resultContentEl.hidden = true;
+  resultCompareEl.hidden = true;
+  resultEmptyEl.hidden = false;
+  priceEl.textContent = "";
+  resultCompareEl.textContent = "";
+  detailsListEl.replaceChildren();
+}
+
+formEl.addEventListener("reset", () => {
+  clearEstimate();
   setTimeout(() => {
     formEl.querySelectorAll("input").forEach((el) => {
       touched.delete(el);
@@ -1024,12 +1061,6 @@ formEl.addEventListener("reset", () => {
     accidentEl.value = "";
     cleanTitleEl.value = "";
     setActivePreset(null);
-    lastEstimate = null;
-    resultCompareEl.hidden = true;
-    resultContentEl.hidden = true;
-    resultErrorEl.hidden = true;
-    resultLoadingEl.hidden = true;
-    resultEmptyEl.hidden = false;
     syncCatalogCascade("brand");
     syncAllViews();
   });
@@ -1080,7 +1111,7 @@ function formatDetailValue(key, val, currency) {
   return fmtDec.format(val);
 }
 
-function showResult(data, payload, backendKey) {
+function showResult(data, payloadKey, backendKey) {
   resultEmptyEl.hidden = true;
   resultLoadingEl.hidden = true;
   resultErrorEl.hidden = true;
@@ -1093,7 +1124,6 @@ function showResult(data, payload, backendKey) {
   metaBackendEl.textContent = backendLabel;
   metaLatencyEl.textContent = `${fmtDec.format(data.latency_ms)} ms`;
 
-  const payloadKey = JSON.stringify(payload);
   if (lastEstimate && lastEstimate.payloadKey === payloadKey && lastEstimate.backendKey !== backendKey) {
     const diff = data.predicted_price - lastEstimate.price;
     const pct = lastEstimate.price ? (diff / lastEstimate.price) * 100 : 0;
@@ -1168,22 +1198,8 @@ formEl.addEventListener("submit", async (e) => {
     return;
   }
 
-  const fd = new FormData(formEl);
-  const optText = (name) => String(fd.get(name) || "").trim() || null;
-  const payload = {
-    brand: String(fd.get("brand") || "").trim(),
-    model: String(fd.get("model") || "").trim(),
-    model_year: Number(fd.get("model_year")),
-    milage: Number(fd.get("milage")),
-    fuel_type: optText("fuel_type"),
-    engine: optText("engine"),
-    transmission: optText("transmission"),
-    ext_col: optText("ext_col"),
-    int_col: optText("int_col"),
-    accident: optText("accident"),
-    clean_title: optText("clean_title"),
-  };
-
+  const payload = serializeVehicle();
+  estimatePayload = payload;
   const request = ++estimateRequest;
   const backend = activeBackend;
   submitBtn.disabled = true;
@@ -1195,7 +1211,7 @@ formEl.addEventListener("submit", async (e) => {
     const res = await fetch(`${backend.url}/predict`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
+      body: payload,
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
