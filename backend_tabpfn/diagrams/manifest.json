@@ -1,0 +1,39 @@
+{
+  "backend_id": "tabpfn-v35",
+  "backend_name": "Backend 3: TabPFN v3.5 (Prior Labs API)",
+  "summary": "Referenzlauf · Kennzahlen und Diagramme zeigen einen früheren Lauf. Eigene Ergebnisse können abweichen. TabPFN v3.5 verarbeitet die Fahrzeugmerkmale über die Prior-Labs-API. Das Backend lädt die Modellreferenz bei einem Austausch der Datei automatisch neu.",
+  "kpis": [
+    {
+      "label": "Trainingskontext & Artefakt",
+      "value": "144.000 Trainingszeilen",
+      "note": "80/20-Split der ersten 180.000 Zeilen aus train.csv (ohne price-Leakage); tabpfn_model.pkl speichert nur JSON-Metadaten + model_id."
+    },
+    {
+      "label": "Feature-Pipeline (20 Spalten)",
+      "value": "8 Text · 5 Int · 7 Float",
+      "note": "Motor-Regex (HP, Liter, Zylinder, GDI/PDI, OHV/DOHC), brandtype (0/1/2), Ratios und Roh-Strings + NaN ohne OrdinalEncoder."
+    },
+    {
+      "label": "Modell-Architektur (Cloud ICL)",
+      "value": "TabPFN v3.5 · n_estimators=8",
+      "note": "Remote-Inferenz auf api.priorlabs.ai mit text_handling=\"advanced\" und automatischem Hot-Reload bei Dateiaustausch."
+    },
+    {
+      "label": "Notebook-Holdout-Güte (36k Test)",
+      "value": "RMSE 59.468 USD · MAE 17.920 USD",
+      "note": "Median AE 7.672 USD, MAPE 46,96 %, R² 0,20945, ±10 % / ±20 %: 20,57 % / 38,62 % (eigener Split, nicht 1:1 mit evaluate.py)."
+    }
+  ],
+  "diagrams": [
+    {
+      "id": "pipeline",
+      "section_title": "1. Cloud-Training und lokale Modellreferenz",
+      "description": "Das Notebook und das Trainingsskript verwenden dieselben 20 Merkmale. Beim Cloud-Training gehen Merkmale und Zielpreise an Prior Labs. Das Backend liest die erzeugte JSON-Referenz und nutzt ein separates Token.",
+      "title": "TabPFN v3.5 Pipeline & Hot-Swap-Architektur (Backend 3)",
+      "mermaid_file": "training-pipeline.mmd",
+      "drawio_file": "training-pipeline.drawio",
+      "caption_mermaid": "Datenfluss vom Training bis zur Vorhersage über die Prior-Labs-API.",
+      "caption_drawio": "Interaktiver Draw.io-Graph für Backend 3 (Zoom/Lightbox über Werkzeugleiste oben links)."
+    }
+  ]
+}

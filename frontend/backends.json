@@ -1,0 +1,21 @@
+[
+  {
+    "id": "autogluon-lgbm",
+    "name": "AutoGluon · Basismodell",
+    "url": "http://127.0.0.1:8101",
+    "referenceYear": 2024
+  },
+  {
+    "id": "autogluon-mileage-ratio",
+    "name": "AutoGluon · Mileage Ratio",
+    "url": "http://127.0.0.1:8102",
+    "referenceYear": 2024
+  },
+  {
+    "id": "tabpfn-v35",
+    "name": "TabPFN v3.5 · optionale Cloud",
+    "url": "http://127.0.0.1:8103",
+    "optional": true,
+    "referenceYear": 2026
+  }
+]

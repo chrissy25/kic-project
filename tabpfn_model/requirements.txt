@@ -1,0 +1,2 @@
+-r ../backend_tabpfn/requirements.txt
+jupyterlab>=4,<5

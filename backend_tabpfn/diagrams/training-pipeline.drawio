@@ -1,0 +1,89 @@
+<mxfile host="app.diagrams.net" version="24.0.0">
+  <diagram id="training-pipeline-b3" name="TabPFN v3.5 Pipeline &amp; Hot-Swap (Backend 3)">
+    <mxGraphModel dx="1140" dy="500" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1140" pageHeight="500" background="#161920" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Spalte 1: Cloud-Training & Hot-Swap -->
+        <mxCell id="g1" value="&lt;b&gt;1. Cloud-Training &amp;amp; Hot-Swap&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fillColor=#14171d;strokeColor=#4c5363;fontColor=#eef0f4;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="20" y="30" width="320" height="430" as="geometry" />
+        </mxCell>
+        <mxCell id="o1" value="&lt;b&gt;Kaggle S4E9 train.csv&lt;/b&gt;&lt;br&gt;Erste 180.000 Zeilen (cars.ipynb)&lt;br&gt;&lt;font color=&quot;#9aa3b2&quot;&gt;80/20-Split: 144.000 Train / 36.000 Test&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e222b;strokeColor=#4c5363;fontColor=#eef0f4;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="45" y="80" width="270" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="o2" value="&lt;b&gt;Prior Labs Cloud fit()&lt;/b&gt;&lt;br&gt;TabPFN v3.5 (n_estimators=8)&lt;br&gt;&lt;font color=&quot;#9aa3b2&quot;&gt;text_handling=&quot;advanced&quot; · ohne price&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#182b22;strokeColor=#55c282;fontColor=#eef0f4;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="45" y="195" width="270" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="o3" value="&lt;b&gt;tabpfn_model.pkl (JSON)&lt;/b&gt;&lt;br&gt;Speichert nur model_id + Hyperparameter&lt;br&gt;&lt;font color=&quot;#9aa3b2&quot;&gt;Austauschbar ohne Container-Neustart&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2b2418;strokeColor=#e5a93c;fontColor=#eef0f4;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="45" y="315" width="270" height="82" as="geometry" />
+        </mxCell>
+
+        <!-- Spalte 2: 20-Feature-Pipeline -->
+        <mxCell id="g2" value="&lt;b&gt;2. Feature-Pipeline (20 Spalten)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fillColor=#14171d;strokeColor=#4c5363;fontColor=#eef0f4;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="390" y="30" width="330" height="430" as="geometry" />
+        </mxCell>
+        <mxCell id="f1" value="&lt;b&gt;Live-Anfrage (POST /predict)&lt;/b&gt;&lt;br&gt;1 Fahrzeug (11 Rohfelder)&lt;br&gt;&lt;font color=&quot;#9aa3b2&quot;&gt;57-Marken-Katalog aus used_cars.csv&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#192736;strokeColor=#5fa8ec;fontColor=#eef0f4;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="415" y="80" width="280" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="f2" value="&lt;b&gt;Motor-Regex &amp;amp; Fahrzeug-Ratios&lt;/b&gt;&lt;br&gt;horsepower, volume, cylinder, DI, valve&lt;br&gt;transmissiontype, accidents, brandtype (0/1/2)&lt;br&gt;&lt;font color=&quot;#9aa3b2&quot;&gt;car_age = max(1, 2026 - model_year)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e222b;strokeColor=#4c5363;fontColor=#eef0f4;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="415" y="195" width="280" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="f3" value="&lt;b&gt;20 Eingabespalten (Roh-Strings + NaN)&lt;/b&gt;&lt;br&gt;8 Text (object) · 5 Int64 · 7 Float64&lt;br&gt;&lt;font color=&quot;#9aa3b2&quot;&gt;Kein OrdinalEncoder / kein fillna(mean)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#192736;strokeColor=#5fa8ec;fontColor=#eef0f4;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="415" y="320" width="280" height="77" as="geometry" />
+        </mxCell>
+
+        <!-- Spalte 3: Backend & Prior Labs API -->
+        <mxCell id="g3" value="&lt;b&gt;3. Backend &amp;amp; Prior Labs Cloud API&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=8;fillColor=#14171d;strokeColor=#4c5363;fontColor=#eef0f4;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="770" y="30" width="340" height="430" as="geometry" />
+        </mxCell>
+        <mxCell id="a1" value="&lt;b&gt;Hot-Reload Check (app.py)&lt;/b&gt;&lt;br&gt;Prüft (mtime, size, TABPFN_TOKEN)&lt;br&gt;&lt;font color=&quot;#9aa3b2&quot;&gt;Deep-Copy pro Request via load_model()&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2b2418;strokeColor=#e5a93c;fontColor=#eef0f4;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="795" y="80" width="290" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="a2" value="&lt;b&gt;api.priorlabs.ai (TabPFN v3.5)&lt;/b&gt;&lt;br&gt;In-Context-Learning predict(X_row)&lt;br&gt;&lt;font color=&quot;#9aa3b2&quot;&gt;Holdout: RMSE 59.468 · MAE 17.920 USD&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#182b22;strokeColor=#55c282;fontColor=#eef0f4;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="795" y="195" width="290" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="a3" value="&lt;b&gt;Response (HTTP 200)&lt;/b&gt;&lt;br&gt;predicted_price (USD) + latency_ms&lt;br&gt;&lt;font color=&quot;#9aa3b2&quot;&gt;Details: Model-ID, Motor-Parsing, mi/Jahr&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e222b;strokeColor=#e5a93c;fontColor=#eef0f4;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="795" y="315" width="290" height="82" as="geometry" />
+        </mxCell>
+
+        <!-- Kanten -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8b95a7;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="o1" target="o2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8b95a7;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="o2" target="o3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8b95a7;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="f1" target="f2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8b95a7;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="f2" target="f3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8b95a7;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="a1" target="a2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8b95a7;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="a2" target="a3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;dashed=1;strokeColor=#e5a93c;strokeWidth=1.5;endArrow=block;endFill=1;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="o3" target="a1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="180" y="438" />
+              <mxPoint x="745" y="438" />
+              <mxPoint x="745" y="119" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#5fa8ec;strokeWidth=1.5;endArrow=block;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="f3" target="a2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="735" y="359" />
+              <mxPoint x="735" y="236" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

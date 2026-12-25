@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Interaktiver Gebrauchtwagen-Konfigurator und Preisrechner über wechselbare Machine-Learning-Backends." />
+  <title>Gebrauchtwagen-Preisrechner</title>
+  <link rel="icon" href="data:," />
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=5" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Zum Konfigurator springen</a>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand-block">
+        <h1>Gebrauchtwagen-Preisrechner</h1>
+        <p class="subtitle">Interaktive Fahrzeugkonfiguration und Modellvergleich</p>
+        <a class="arch-jump-link" href="#architecture-docs">Modell-Architektur &amp; Diagramme &darr;</a>
+      </div>
+
+      <div class="backend-picker" id="backend-picker">
+        <span id="backend-label" class="picker-label">Aktives Modell-Backend</span>
+        <div class="backend-controls">
+          <div class="dropdown-wrap">
+            <button
+              type="button"
+              id="backend-trigger"
+              class="dropdown-trigger"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-labelledby="backend-label backend-trigger-name"
+              aria-controls="backend-listbox"
+            >
+              <svg class="status-icon" width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+                <path fill="currentColor" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm-.75 3.25h1.5v3.75h-1.5V4.75Zm0 5h1.5v1.5h-1.5v-1.5Z" />
+              </svg>
+              <span class="trigger-text">
+                <span id="backend-trigger-name">Verbinde</span>
+                <span id="backend-trigger-meta" class="measured">Lade Backends</span>
+              </span>
+              <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                <path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m4 6 4 4 4-4" />
+              </svg>
+            </button>
+            <ul id="backend-listbox" class="dropdown-menu" role="listbox" aria-labelledby="backend-label" hidden></ul>
+          </div>
+          <button type="button" id="refresh-backend" class="btn-quiet">Prüfen</button>
+        </div>
+        <p id="backend-status" class="status-caption" role="status">Verbinde mit Modell-Backend …</p>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container workspace">
+    <section class="preset-strip" aria-label="Beispiel-Fahrzeuge">
+      <button type="button" class="preset-tile" data-preset="suv" aria-pressed="false">
+        <span class="preset-title">Range Rover Sport</span>
+        <span class="preset-tag">SUV</span>
+      </button>
+
+      <button type="button" class="preset-tile" data-preset="coupe" aria-pressed="false">
+        <span class="preset-title">Ford Mustang GT</span>
+        <span class="preset-tag">Coupé</span>
+      </button>
+
+      <button type="button" class="preset-tile" data-preset="luxury" aria-pressed="false">
+        <span class="preset-title">Mercedes-AMG C 63</span>
+        <span class="preset-tag">Luxus</span>
+      </button>
+    </section>
+
+    <div class="cockpit-grid">
+      <section class="config-panel" aria-labelledby="config-heading">
+        <h2 id="config-heading" class="visually-hidden">Fahrzeug konfigurieren</h2>
+
+        <div class="step-tabs" role="tablist" aria-label="Konfigurationsbereiche">
+          <button type="button" role="tab" id="tab-basics" aria-selected="true" aria-controls="panel-basics" class="step-tab">
+            <span class="step-title">1. Fahrzeug</span>
+            <span id="sum-basics" class="step-sub">Marke, Modell, Laufleistung</span>
+          </button>
+          <button type="button" role="tab" id="tab-power" aria-selected="false" aria-controls="panel-power" tabindex="-1" class="step-tab">
+            <span class="step-title">2. Antrieb</span>
+            <span id="sum-power" class="step-sub">Kraftstoff, Getriebe, Motor</span>
+          </button>
+          <button type="button" role="tab" id="tab-condition" aria-selected="false" aria-controls="panel-condition" tabindex="-1" class="step-tab">
+            <span class="step-title">3. Lack und Zustand</span>
+            <span id="sum-condition" class="step-sub">Farben, Unfallhistorie, Titel</span>
+          </button>
+        </div>
+
+        <form id="car-form" novalidate>
+          <div id="panel-basics" role="tabpanel" aria-labelledby="tab-basics" class="tab-panel">
+            <div class="two-col">
+              <div class="field">
+                <div class="control-head">
+                  <label for="brand">Marke *</label>
+                  <span id="brand-count" class="measured readout-badge">57 Marken</span>
+                </div>
+                <div class="combo-wrap">
+                  <input
+                    id="brand"
+                    name="brand"
+                    type="text"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded="false"
+                    aria-controls="menu-brand"
+                    required
+                    aria-required="true"
+                    maxlength="100"
+                    autocorrect="off"
+                    spellcheck="false"
+                    placeholder="Marke auswählen"
+                    data-error="err-brand"
+                  />
+                  <button type="button" class="combo-clear" data-combo-clear="brand" tabindex="-1" aria-label="Marke leeren" hidden>
+                    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                      <path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="m4 4 8 8m0-8-8 8" />
+                    </svg>
+                  </button>
+                  <button type="button" class="combo-btn" data-combo-toggle="brand" tabindex="-1" aria-label="Markenliste umschalten">
+                    <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                      <path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m4 6 4 4 4-4" />
+                    </svg>
+                  </button>
+                  <ul id="menu-brand" class="combo-menu" role="listbox" aria-label="Markenvorschläge" hidden></ul>
+                </div>
+                <div id="err-brand" class="error-msg">Bitte eine verfügbare Marke auswählen.</div>
+              </div>
+
+              <div class="field">
+                <div class="control-head">
+                  <label for="model">Modell *</label>
+                  <span id="model-count" class="measured readout-badge">Modelle</span>
+                </div>
+                <div class="combo-wrap">
+                  <input
+                    id="model"
+                    name="model"
+                    type="text"
+                    role="combobox"
+                    aria-autocomplete="list"
+                    aria-expanded="false"
+                    aria-controls="menu-model"
+                    required
+                    aria-required="true"
+                    maxlength="150"
+                    autocorrect="off"
+                    spellcheck="false"
+                    placeholder="Modell auswählen"
+                    data-error="err-model"
+                  />
+                  <button type="button" class="combo-clear" data-combo-clear="model" tabindex="-1" aria-label="Modell leeren" hidden>
+                    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                      <path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="m4 4 8 8m0-8-8 8" />
+                    </svg>
+                  </button>
+                  <button type="button" class="combo-btn" data-combo-toggle="model" tabindex="-1" aria-label="Modellliste umschalten">
+                    <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                      <path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m4 6 4 4 4-4" />
+                    </svg>
+                  </button>
+                  <ul id="menu-model" class="combo-menu" role="listbox" aria-label="Modellvorschläge" hidden></ul>
+                </div>
+                <div id="err-model" class="error-msg">Bitte ein verfügbares Modell der gewählten Marke auswählen.</div>
+              </div>
+            </div>
+
+            <div class="quick-strip" id="brand-chips" aria-label="Häufige Marken">
+              <button type="button" class="chip-btn" data-set-brand="Ford">Ford</button>
+              <button type="button" class="chip-btn" data-set-brand="BMW">BMW</button>
+              <button type="button" class="chip-btn" data-set-brand="Mercedes-Benz">Mercedes-Benz</button>
+              <button type="button" class="chip-btn" data-set-brand="Audi">Audi</button>
+              <button type="button" class="chip-btn" data-set-brand="Porsche">Porsche</button>
+              <button type="button" class="chip-btn" data-set-brand="Chevrolet">Chevrolet</button>
+            </div>
+
+            <div class="control-block">
+              <div class="control-head">
+                <label for="model_year">Baujahr *</label>
+                <span id="year-age" class="measured readout-badge">9 Jahre Fahrzeugalter</span>
+              </div>
+              <div class="slider-control">
+                <input id="year-slider" type="range" min="1990" max="2025" step="1" value="2015" aria-label="Baujahr per Regler wählen" />
+                <div class="stepper">
+                  <button type="button" class="step-btn" data-year-step="-1" aria-label="Baujahr verringern">&minus;</button>
+                  <input
+                    id="model_year"
+                    name="model_year"
+                    type="number"
+                    inputmode="numeric"
+                    min="1950"
+                    max="2030"
+                    step="1"
+                    required
+                    aria-required="true"
+                    class="measured stepper-input"
+                    data-error="err-year"
+                  />
+                  <button type="button" class="step-btn" data-year-step="1" aria-label="Baujahr erhöhen">+</button>
+                </div>
+              </div>
+              <div id="err-year" class="error-msg">Baujahr 1950 bis 2030 eingeben.</div>
+            </div>
+
+            <div class="control-block">
+              <div class="control-head">
+                <label for="milage">Laufleistung (Meilen) *</label>
+                <span id="hint-milage" class="measured readout-badge">ca. 92.215 km</span>
+              </div>
+              <div class="slider-control">
+                <input id="milage-slider" type="range" min="0" max="250000" step="1000" value="57300" aria-label="Laufleistung per Regler wählen" />
+                <div class="unit-input">
+                  <input
+                    id="milage"
+                    name="milage"
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    max="2000000"
+                    step="1"
+                    required
+                    aria-required="true"
+                    class="measured"
+                    data-error="err-milage"
+                  />
+                  <span class="unit-tag">mi</span>
+                </div>
+              </div>
+              <div class="quick-strip" aria-label="Typische Laufleistungen">
+                <button type="button" class="chip-btn num" data-set-milage="15000">15k mi</button>
+                <button type="button" class="chip-btn num" data-set-milage="45000">45k mi</button>
+                <button type="button" class="chip-btn num" data-set-milage="75000">75k mi</button>
+                <button type="button" class="chip-btn num" data-set-milage="120000">120k mi</button>
+                <button type="button" class="chip-btn num" data-set-milage="180000">180k mi</button>
+              </div>
+              <div id="err-milage" class="error-msg">Laufleistung ab 0 Meilen eingeben.</div>
+            </div>
+          </div>
+
+          <div id="panel-power" role="tabpanel" aria-labelledby="tab-power" class="tab-panel" hidden>
+            <div class="control-block">
+              <span class="group-label" id="lbl-fuel">Kraftstoff</span>
+              <input type="hidden" id="fuel_type" name="fuel_type" />
+              <div class="choice-grid" role="radiogroup" aria-labelledby="lbl-fuel" id="fuel-choices">
+                <button type="button" role="radio" aria-checked="false" class="choice-tile" data-fuel="Gasoline">Benzin (Gasoline)</button>
+                <button type="button" role="radio" aria-checked="false" class="choice-tile" data-fuel="Hybrid">Hybrid</button>
+                <button type="button" role="radio" aria-checked="false" class="choice-tile" data-fuel="Plug-In Hybrid">Plug-In Hybrid</button>
+                <button type="button" role="radio" aria-checked="false" class="choice-tile" data-fuel="Diesel">Diesel</button>
+                <button type="button" role="radio" aria-checked="false" class="choice-tile" data-fuel="E85 Flex Fuel">E85 Flex</button>
+                <button type="button" role="radio" aria-checked="false" class="choice-tile" data-fuel="">Keine Angabe</button>
+              </div>
+            </div>
+
+            <div class="control-block">
+              <label for="transmission">Getriebe</label>
+              <div class="quick-strip" aria-label="Häufige Getriebe">
+                <button type="button" class="chip-btn" data-set-trans="A/T">Automatik (A/T)</button>
+                <button type="button" class="chip-btn" data-set-trans="8-Speed A/T">8-Gang Automatik</button>
+                <button type="button" class="chip-btn" data-set-trans="Transmission w/Dual Shift Mode">Dual-Shift</button>
+                <button type="button" class="chip-btn" data-set-trans="6-Speed M/T">6-Gang Schalter</button>
+              </div>
+              <div class="combo-wrap">
+                <input
+                  id="transmission"
+                  name="transmission"
+                  type="text"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded="false"
+                  aria-controls="menu-transmission"
+                  maxlength="100"
+                  autocorrect="off"
+                  spellcheck="false"
+                  placeholder="Alle Getriebevarianten durchsuchen …"
+                />
+                <button type="button" class="combo-clear" data-combo-clear="transmission" tabindex="-1" aria-label="Getriebe leeren" hidden>
+                  <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                    <path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="m4 4 8 8m0-8-8 8" />
+                  </svg>
+                </button>
+                <button type="button" class="combo-btn" data-combo-toggle="transmission" tabindex="-1" aria-label="Getriebeliste umschalten">
+                  <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                    <path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m4 6 4 4 4-4" />
+                  </svg>
+                </button>
+                <ul id="menu-transmission" class="combo-menu" role="listbox" aria-label="Getriebevorschläge" hidden></ul>
+              </div>
+            </div>
+
+            <div class="control-block">
+              <div class="control-head">
+                <label for="engine">Motorisierung</label>
+                <span id="engine-count" class="measured readout-badge">Verfügbare Motoren</span>
+              </div>
+              <div class="combo-wrap">
+                <input
+                  id="engine"
+                  name="engine"
+                  type="text"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded="false"
+                  aria-controls="menu-engine"
+                  maxlength="200"
+                  autocorrect="off"
+                  spellcheck="false"
+                  placeholder="Verfügbare Motorisierung wählen"
+                />
+                <button type="button" class="combo-clear" data-combo-clear="engine" tabindex="-1" aria-label="Motorisierung leeren" hidden>
+                  <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                    <path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="m4 4 8 8m0-8-8 8" />
+                  </svg>
+                </button>
+                <button type="button" class="combo-btn" data-combo-toggle="engine" tabindex="-1" aria-label="Motorenliste umschalten">
+                  <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                    <path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m4 6 4 4 4-4" />
+                  </svg>
+                </button>
+                <ul id="menu-engine" class="combo-menu" role="listbox" aria-label="Motorenvorschläge" hidden></ul>
+              </div>
+            </div>
+          </div>
+
+          <div id="panel-condition" role="tabpanel" aria-labelledby="tab-condition" class="tab-panel" hidden>
+            <div class="control-block">
+              <label for="ext_col">Außenfarbe</label>
+              <div class="swatch-grid" aria-label="Bekannte Außenfarben">
+                <button type="button" class="swatch-btn" data-set-ext="Black"><span class="paint-swatch paint-swatch--black" aria-hidden="true"></span><span>Black</span></button>
+                <button type="button" class="swatch-btn" data-set-ext="White"><span class="paint-swatch paint-swatch--white" aria-hidden="true"></span><span>White</span></button>
+                <button type="button" class="swatch-btn" data-set-ext="Gray"><span class="paint-swatch paint-swatch--gray" aria-hidden="true"></span><span>Gray</span></button>
+                <button type="button" class="swatch-btn" data-set-ext="Silver"><span class="paint-swatch paint-swatch--silver" aria-hidden="true"></span><span>Silver</span></button>
+                <button type="button" class="swatch-btn" data-set-ext="Blue"><span class="paint-swatch paint-swatch--blue" aria-hidden="true"></span><span>Blue</span></button>
+                <button type="button" class="swatch-btn" data-set-ext="Red"><span class="paint-swatch paint-swatch--red" aria-hidden="true"></span><span>Red</span></button>
+                <button type="button" class="swatch-btn" data-set-ext="Green"><span class="paint-swatch paint-swatch--green" aria-hidden="true"></span><span>Green</span></button>
+                <button type="button" class="swatch-btn" data-set-ext="Gold"><span class="paint-swatch paint-swatch--gold" aria-hidden="true"></span><span>Gold</span></button>
+                <button type="button" class="swatch-btn" data-set-ext="Brown"><span class="paint-swatch paint-swatch--brown" aria-hidden="true"></span><span>Brown</span></button>
+                <button type="button" class="swatch-btn" data-set-ext="Orange"><span class="paint-swatch paint-swatch--orange" aria-hidden="true"></span><span>Orange</span></button>
+              </div>
+              <div class="combo-wrap">
+                <input
+                  id="ext_col"
+                  name="ext_col"
+                  type="text"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded="false"
+                  aria-controls="menu-ext_col"
+                  maxlength="100"
+                  placeholder="Weitere Außenfarbe suchen oder eingeben …"
+                />
+                <button type="button" class="combo-clear" data-combo-clear="ext_col" tabindex="-1" aria-label="Außenfarbe leeren" hidden>
+                  <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                    <path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="m4 4 8 8m0-8-8 8" />
+                  </svg>
+                </button>
+                <button type="button" class="combo-btn" data-combo-toggle="ext_col" tabindex="-1" aria-label="Außenfarbenliste umschalten">
+                  <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                    <path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m4 6 4 4 4-4" />
+                  </svg>
+                </button>
+                <ul id="menu-ext_col" class="combo-menu" role="listbox" aria-label="Außenfarbenvorschläge" hidden></ul>
+              </div>
+            </div>
+
+            <div class="control-block">
+              <label for="int_col">Innenfarbe</label>
+              <div class="swatch-grid" aria-label="Bekannte Innenfarben">
+                <button type="button" class="swatch-btn" data-set-int="Black"><span class="paint-swatch paint-swatch--black" aria-hidden="true"></span><span>Black</span></button>
+                <button type="button" class="swatch-btn" data-set-int="Beige"><span class="paint-swatch paint-swatch--beige" aria-hidden="true"></span><span>Beige</span></button>
+                <button type="button" class="swatch-btn" data-set-int="Gray"><span class="paint-swatch paint-swatch--gray" aria-hidden="true"></span><span>Gray</span></button>
+                <button type="button" class="swatch-btn" data-set-int="Brown"><span class="paint-swatch paint-swatch--brown" aria-hidden="true"></span><span>Brown</span></button>
+                <button type="button" class="swatch-btn" data-set-int="Red"><span class="paint-swatch paint-swatch--red" aria-hidden="true"></span><span>Red</span></button>
+                <button type="button" class="swatch-btn" data-set-int="White"><span class="paint-swatch paint-swatch--white" aria-hidden="true"></span><span>White</span></button>
+              </div>
+              <div class="combo-wrap">
+                <input
+                  id="int_col"
+                  name="int_col"
+                  type="text"
+                  role="combobox"
+                  aria-autocomplete="list"
+                  aria-expanded="false"
+                  aria-controls="menu-int_col"
+                  maxlength="100"
+                  placeholder="Weitere Innenfarbe suchen oder eingeben …"
+                />
+                <button type="button" class="combo-clear" data-combo-clear="int_col" tabindex="-1" aria-label="Innenfarbe leeren" hidden>
+                  <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+                    <path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="m4 4 8 8m0-8-8 8" />
+                  </svg>
+                </button>
+                <button type="button" class="combo-btn" data-combo-toggle="int_col" tabindex="-1" aria-label="Innenfarbenliste umschalten">
+                  <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                    <path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" d="m4 6 4 4 4-4" />
+                  </svg>
+                </button>
+                <ul id="menu-int_col" class="combo-menu" role="listbox" aria-label="Innenfarbenvorschläge" hidden></ul>
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="control-block">
+                <span class="group-label" id="lbl-accident">Unfallhistorie</span>
+                <input type="hidden" id="accident" name="accident" />
+                <div class="choice-stack" role="radiogroup" aria-labelledby="lbl-accident">
+                  <button type="button" role="radio" aria-checked="false" class="choice-tile" data-accident="None reported">Unfallfrei</button>
+                  <button type="button" role="radio" aria-checked="false" class="choice-tile" data-accident="At least 1 accident or damage reported">Unfall gemeldet</button>
+                  <button type="button" role="radio" aria-checked="false" class="choice-tile" data-accident="">Keine Angabe</button>
+                </div>
+              </div>
+
+              <div class="control-block">
+                <span class="group-label" id="lbl-title">Clean Title</span>
+                <input type="hidden" id="clean_title" name="clean_title" />
+                <div class="choice-stack" role="radiogroup" aria-labelledby="lbl-title">
+                  <button type="button" role="radio" aria-checked="false" class="choice-tile" data-title="Yes">Clean Title</button>
+                  <button type="button" role="radio" aria-checked="false" class="choice-tile" data-title="">Keine Angabe</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="config-actions">
+            <div class="action-secondary">
+              <button type="button" id="next-tab-btn" class="btn-quiet">Weiter zu Antrieb</button>
+              <button type="reset" class="btn-quiet">Zurücksetzen</button>
+            </div>
+            <button id="submit-btn" type="submit" disabled class="btn-primary">Preis berechnen</button>
+          </div>
+        </form>
+      </section>
+
+      <aside class="valuation-panel" aria-labelledby="result-heading" aria-live="polite">
+        <div class="panel-head">
+          <h2 id="result-heading">Geschätzter Fahrzeugwert</h2>
+        </div>
+
+        <div class="live-spec-box">
+          <h3 id="live-car-title" class="car-title">2015 Ford Mustang GT Premium</h3>
+          <div id="live-spec-tags" class="spec-tags" aria-label="Gewählte Fahrzeugmerkmale"></div>
+        </div>
+
+        <div class="result-stage">
+          <div id="result-empty" class="result-empty">
+            Konfiguration prüfen oder anpassen und auf <strong>Preis berechnen</strong> klicken.
+          </div>
+
+          <div id="result-loading" class="result-loading" hidden>
+            <p class="loading-label">Modell-Ensemble berechnet Marktwert …</p>
+            <div class="skeleton-price keep-motion" aria-hidden="true"></div>
+            <div class="skeleton-row keep-motion" aria-hidden="true"></div>
+          </div>
+
+          <div id="result-error" class="result-error" hidden></div>
+
+          <div id="result-content" class="result-content" hidden>
+            <div id="predicted-price" class="reading price-reading">0 USD</div>
+            <p id="result-compare" class="compare-banner" hidden></p>
+
+            <dl class="telemetry-list">
+              <div>
+                <dt>Berechnet mit</dt>
+                <dd id="meta-backend">Kein Modell</dd>
+              </div>
+              <div>
+                <dt>Antwortzeit</dt>
+                <dd id="meta-latency" class="measured">0 ms</dd>
+              </div>
+            </dl>
+
+            <dl id="details-list" class="telemetry-list telemetry-stage2" hidden></dl>
+          </div>
+        </div>
+
+        <p class="panel-footnote">
+          Schätzung für den US-Markt in USD und Meilen. Die Trainingsdaten umfassen die Modelljahre 1974 bis 2024.
+        </p>
+      </aside>
+    </div>
+
+    <section id="architecture-docs" class="arch-section" aria-labelledby="arch-heading">
+      <div class="arch-header">
+        <div class="arch-header-text">
+          <h2 id="arch-heading">Training und Modellvergleich</h2>
+          <p id="arch-summary" class="arch-lead">
+            Die Trainingspipeline und Entscheidungsbaum-Diagramme (<strong>Mermaid</strong> &amp; <strong>Draw.io</strong>)
+            werden direkt vom jeweils aktiven Backend geladen.
+          </p>
+        </div>
+
+        <div class="arch-toolbar">
+          <div id="arch-backend-tabs" class="diagram-switcher" role="group" aria-label="Backend für Architektur-Dokumentation wählen"></div>
+          <div class="diagram-switcher" role="group" aria-label="Diagramm-Typ auswählen">
+            <button type="button" class="chip-btn" data-diagram-mode="both" aria-pressed="true">Beide im Vergleich (Mermaid + Draw.io)</button>
+            <button type="button" class="chip-btn" data-diagram-mode="mermaid" aria-pressed="false">Nur Mermaid</button>
+            <button type="button" class="chip-btn" data-diagram-mode="drawio" aria-pressed="false">Nur Draw.io</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="arch-dynamic-root" class="arch-dynamic-root" aria-live="polite">
+        Lade Architektur-Dokumentation vom aktiven Backend …
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js?v=3"></script>
+  <script type="module" src="docs.js?v=3"></script>
+</body>
+</html>

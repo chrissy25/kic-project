@@ -1,0 +1,5 @@
+*.py[cod]
+__pycache__/
+artifacts/
+.env*
+.DS_Store

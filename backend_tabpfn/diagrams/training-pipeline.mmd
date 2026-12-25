@@ -1,0 +1,29 @@
+flowchart TB
+  classDef base fill:#1e222b,stroke:#4c5363,color:#eef0f4
+  classDef gbm fill:#192736,stroke:#5fa8ec,color:#eef0f4
+  classDef cat fill:#182b22,stroke:#55c282,color:#eef0f4
+  classDef ens fill:#2b2418,stroke:#e5a93c,color:#eef0f4
+
+  subgraph OFF["1. Cloud-Training &amp; Hot-Swap (cars.ipynb)"]
+    direction LR
+    TR["S4E9 train.csv<br/>(erste 180.000 Zeilen)"]:::base --> SPLIT["80/20-Split (ohne price)<br/>144.000 Train / 36.000 Test"]:::base
+    SPLIT --> FIT["Prior Labs API fit()<br/>TabPFN v3.5 (n_estimators=8)"]:::cat
+    FIT --> PKL["tabpfn_model.pkl<br/>JSON-Record + model_id"]:::ens
+  end
+
+  subgraph FE["2. Feature-Pipeline (20 Spalten, pipeline.py)"]
+    direction LR
+    LIVE["Live-Request (POST /predict)<br/>1 Fahrzeug (11 Rohfelder)"]:::gbm --> REGEX["Motor-Regex &amp; Ratios<br/>HP, Liter, Zyl., DI, Valve<br/>brandtype, car_age >= 1"]:::base
+    REGEX --> RAW["20 Features (Roh-Strings + NaN)<br/>8 Text · 5 Int · 7 Float<br/>Kein OrdinalEncoder / Impute"]:::gbm
+  end
+
+  subgraph API["3. Backend &amp; Cloud-Inferenz (app.py)"]
+    direction LR
+    WATCH["Hot-Reload Check<br/>(mtime, size, TABPFN_TOKEN)"]:::ens --> LOAD["TabPFNRegressor.load_model()<br/>Deep-Copy pro Request"]:::gbm
+    LOAD --> CLOUD["api.priorlabs.ai predict()<br/>In-Context-Learning (v3.5)"]:::cat
+    CLOUD --> OUT["Response (HTTP 200)<br/>predicted_price (USD) + details"]:::ens
+  end
+
+  PKL -. Volume ./tabpfn_model/artifacts .-> WATCH
+  RAW --> LOAD
+  SPLIT -. identische Transform .-> REGEX

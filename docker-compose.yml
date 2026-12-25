@@ -1,0 +1,65 @@
+services:
+  backend-autogluon:
+    build: ./backend_autogluon
+    ports:
+      - "127.0.0.1:8101:8000"
+    environment:
+      - ARTIFACTS_DIR=/app/artifacts
+      - DATA_DIR=/app/data
+      - BACKEND_ID=autogluon-lgbm
+      - BACKEND_NAME=LGBM (MAE/MSE) + AutoGluon Ensemble
+    volumes:
+      - ./backend_autogluon/artifacts:/app/artifacts
+      - ./backend_autogluon/diagrams:/app/diagrams:ro
+      - ./data:/app/data:ro
+
+  backend-mileage-ratio:
+    build: ./backend_mileage_ratio
+    ports:
+      - "127.0.0.1:8102:8000"
+    environment:
+      - ARTIFACTS_DIR=/app/artifacts
+      - DATA_DIR=/app/data
+      - BACKEND_ID=autogluon-mileage-ratio
+      - BACKEND_NAME=LGBM + AutoGluon (Mileage_ratio)
+    volumes:
+      - ./backend_mileage_ratio/artifacts:/app/artifacts
+      - ./backend_mileage_ratio/diagrams:/app/diagrams:ro
+      - ./data:/app/data:ro
+
+  backend-tabpfn:
+    profiles: ["tabpfn"]
+    build: ./backend_tabpfn
+    ports:
+      - "127.0.0.1:8103:8000"
+    environment:
+      - MODEL_DIR=/app/model
+      - MODEL_FILE=tabpfn_model.pkl
+      - DATA_DIR=/app/data
+      - BACKEND_ID=tabpfn-v35
+      - BACKEND_NAME=TabPFN v3.5 (Prior Labs API)
+      - TABPFN_TOKEN=${TABPFN_TOKEN:-}
+    volumes:
+      - ./tabpfn_model/artifacts:/app/model
+      - ./backend_tabpfn/diagrams:/app/diagrams:ro
+      - ./data:/app/data:ro
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:8180:80"
+    volumes:
+      - ./frontend/backends.json:/usr/share/nginx/html/backends.json:ro
+
+  evaluate:
+    profiles: ["tools"]
+    build: ./backend_autogluon
+    command: ["python", "evaluate.py"]
+    volumes:
+      - ./evaluate.py:/app/evaluate.py:ro
+      - ./prepare_data.py:/app/prepare_data.py:ro
+      - ./tests:/app/tests:ro
+      - ./backend_autogluon/pipeline.py:/app/backend_autogluon/pipeline.py:ro
+      - ./backend_mileage_ratio/pipeline.py:/app/backend_mileage_ratio/pipeline.py:ro
+      - ./data:/app/data:ro
+      - ./results:/app/results

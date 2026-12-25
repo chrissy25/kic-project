@@ -1,0 +1,52 @@
+flowchart LR
+  classDef base fill:#1e222b,stroke:#4c5363,color:#eef0f4
+  classDef gbm fill:#192736,stroke:#5fa8ec,color:#eef0f4
+  classDef cat fill:#182b22,stroke:#55c282,color:#eef0f4
+  classDef ens fill:#2b2418,stroke:#e5a93c,color:#eef0f4
+  classDef prune fill:#14171d,stroke:#6b7280,stroke-dasharray:4 4,color:#9aa3b2
+
+  S1["Stufe 1: 16 Basis-Features<br/>inkl. Altersschnitte"]:::base
+  MAE["5x LGBM MAE<br/>2.064 Baeume -> LGBM_MAE"]:::gbm
+  MSE["5x LGBM MSE<br/>165 Baeume -> LGBM_MSE_diff"]:::gbm
+  IN["18 AutoGluon-Features<br/>114 aktive Booster | 16.639 Baeume"]:::ens
+
+  S1 --> MAE --> IN
+  S1 --> MSE --> IN
+
+  subgraph L1A["Level 1 Gruppe A: Direktgewicht in L3 + L2-Input (72,7 % in L3)"]
+    C1["CatBoost_BAG_L1<br/>Symmetric D6 | 1.357 Baeume | 27,3 %"]:::cat
+    G96["LightGBM_r96_BAG_L1<br/>Extra-Trees 16L | 3.375 Baeume | 18,2 %"]:::gbm
+    C137["CatBoost_r137_BAG_L1<br/>Symmetric D4 | 1.973 Baeume | 13,6 %"]:::cat
+    GXT["LightGBMXT_BAG_L1<br/>Extra-Trees 31L | 635 Baeume | 9,1 %"]:::gbm
+    G131["LightGBM_r131_BAG_L1<br/>Leaf-wise 53L | 1.806 Baeume | 4,5 %"]:::gbm
+  end
+
+  subgraph L1B["Level 1 Gruppe B: 6 reine L2-OOF-Zulieferer (0 % direkt in L3)"]
+    L1OOF["CatBoost_r177 (773) | CatBoost_r9 Depthwise (792)<br/>CatBoost_r13 (1.206) | LightGBM (460)<br/>LightGBMLarge (533) | LightGBM_r188 (48)"]:::base
+    PRUNE["Geprunt: LightGBM_r130_BAG_L1 + 5x L2"]:::prune
+  end
+
+  IN --> L1A
+  IN --> L1OOF
+
+  BUS["29 L2-Features<br/>18 Basis/Stufe-2 + 11 L1-OOF"]:::base
+  L1A --> BUS
+  L1OOF --> BUS
+
+  subgraph L2["Level 2: 2 Stacker (16 Booster | 1.452 Baeume)"]
+    C2["CatBoost_BAG_L2<br/>8 Folds | 936 Baeume | 18,2 %"]:::cat
+    XT2["LightGBMXT_BAG_L2<br/>8 Folds | 516 Baeume | 9,1 %"]:::gbm
+  end
+
+  BUS --> C2
+  BUS --> XT2
+
+  L3["WeightedEnsemble_L3<br/>OOF-RMSE: 72.487,46 USD<br/>Holdout-RMSE: 69.504,68 USD<br/>59,1 % CatBoost | 40,9 % LightGBM"]:::ens
+
+  C1 -->|27,3%| L3
+  G96 -->|18,2%| L3
+  C137 -->|13,6%| L3
+  GXT -->|9,1%| L3
+  G131 -->|4,5%| L3
+  C2 -->|18,2%| L3
+  XT2 -->|9,1%| L3

@@ -1,0 +1,123 @@
+<mxfile host="app.diagrams.net" version="24.0.0">
+  <diagram id="ensemble-backend1" name="Backend 1: LGBM + AutoGluon (Original)">
+    <mxGraphModel dx="1260" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1260" pageHeight="760" background="#161920" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Spalte 1: Stufe 1 + Stufe 2 -->
+        <mxCell id="b1_s1" value="&lt;b&gt;Stufe 1: Basis-Features (16)&lt;/b&gt;&lt;br&gt;11 Rohfelder + Age + MPY + Luxury&lt;br&gt;+ milage_with_age + MPY_with_age" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e222b;strokeColor=#4c5363;fontColor=#eef0f4;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="20" y="55" width="225" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="b1_mae" value="&lt;b&gt;Stufe 2: 5× LightGBM (MAE)&lt;/b&gt;&lt;br&gt;5 Folds · 2.064 Bäume gesamt&lt;br&gt;&lt;font color=&quot;#9aa3b2&quot;&gt;[359, 163, 678, 284, 580]&lt;/font&gt;&lt;br&gt;→ Feature: &lt;b&gt;LGBM_MAE&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#192736;strokeColor=#5fa8ec;fontColor=#eef0f4;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="20" y="185" width="225" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="b1_mse" value="&lt;b&gt;Stufe 2: 5× LightGBM (MSE)&lt;/b&gt;&lt;br&gt;5 Folds · 165 Bäume gesamt&lt;br&gt;&lt;font color=&quot;#9aa3b2&quot;&gt;[23, 31, 51, 23, 37]&lt;/font&gt;&lt;br&gt;→ Feature: &lt;b&gt;LGBM_MSE_diff&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#192736;strokeColor=#5fa8ec;fontColor=#eef0f4;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="20" y="315" width="225" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="b1_in" value="&lt;b&gt;AutoGluon Input (18 Features)&lt;/b&gt;&lt;br&gt;16 Basis + LGBM_MAE + LGBM_MSE_diff&lt;br&gt;&lt;font color=&quot;#9aa3b2&quot;&gt;114 aktive Booster · 16.639 Bäume&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2b2418;strokeColor=#e5a93c;fontColor=#eef0f4;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="20" y="465" width="225" height="80" as="geometry" />
+        </mxCell>
+
+        <!-- Spalte 2: Stack Level 1 (Oben Gruppe A, Unten Gruppe B) -->
+        <mxCell id="b1_l1_grpA" value="&lt;b&gt;Gruppe A: L1 mit L3-Direktgewicht (5 Modelle = 72,7 %)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=8;fillColor=#14171d;strokeColor=#e5a93c;fontColor=#eef0f4;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="295" y="20" width="335" height="378" as="geometry" />
+        </mxCell>
+        <mxCell id="b1_m1" value="&lt;b&gt;CatBoost_BAG_L1&lt;/b&gt; · &lt;b&gt;27,3 % (6/22)&lt;/b&gt;&lt;br&gt;Symmetric D6 · 8 Folds · 1.357 Bäume · RMSE 72.540" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#182b22;strokeColor=#55c282;fontColor=#eef0f4;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="310" y="54" width="305" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="b1_m2" value="&lt;b&gt;LightGBM_r96_BAG_L1&lt;/b&gt; · &lt;b&gt;18,2 % (4/22)&lt;/b&gt;&lt;br&gt;Extra-Trees 16L · 8 Folds · 3.375 Bäume · RMSE 72.571" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#192736;strokeColor=#5fa8ec;fontColor=#eef0f4;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="310" y="122" width="305" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="b1_m3" value="&lt;b&gt;CatBoost_r137_BAG_L1&lt;/b&gt; · &lt;b&gt;13,6 % (3/22)&lt;/b&gt;&lt;br&gt;Symmetric D4 · 8 Folds · 1.973 Bäume · RMSE 72.545" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#182b22;strokeColor=#55c282;fontColor=#eef0f4;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="310" y="190" width="305" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="b1_m4" value="&lt;b&gt;LightGBMXT_BAG_L1&lt;/b&gt; · &lt;b&gt;9,1 % (2/22)&lt;/b&gt;&lt;br&gt;Extra-Trees 31L · 8 Folds · 635 Bäume · RMSE 72.603" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#192736;strokeColor=#5fa8ec;fontColor=#eef0f4;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="310" y="258" width="305" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="b1_m5" value="&lt;b&gt;LightGBM_r131_BAG_L1&lt;/b&gt; · &lt;b&gt;4,5 % (1/22)&lt;/b&gt;&lt;br&gt;Leaf-wise 53L · 8 Folds · 1.806 Bäume · RMSE 72.754" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#192736;strokeColor=#5fa8ec;fontColor=#eef0f4;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="310" y="326" width="305" height="52" as="geometry" />
+        </mxCell>
+
+        <mxCell id="b1_l1_grpB" value="&lt;b&gt;Gruppe B: 6 reine L2-Zulieferer (0 % direkt in L3)&lt;/b&gt;&lt;br&gt;&lt;br&gt;• &lt;font color=&quot;#55c282&quot;&gt;CatBoost_r177_BAG_L1&lt;/font&gt; (D6 · 773 Bäume · 72.568)&lt;br&gt;• &lt;font color=&quot;#55c282&quot;&gt;CatBoost_r9_BAG_L1&lt;/font&gt; (Depthwise D8 · 792 · 72.652)&lt;br&gt;• &lt;font color=&quot;#55c282&quot;&gt;CatBoost_r13_BAG_L1&lt;/font&gt; (D8 · 1.206 · 72.669)&lt;br&gt;• &lt;font color=&quot;#5fa8ec&quot;&gt;LightGBM_BAG_L1&lt;/font&gt; (31L · 460 · 72.820)&lt;br&gt;• &lt;font color=&quot;#5fa8ec&quot;&gt;LightGBMLarge_BAG_L1&lt;/font&gt; (128L · 533 · 73.500)&lt;br&gt;• &lt;font color=&quot;#5fa8ec&quot;&gt;LightGBM_r188_BAG_L1&lt;/font&gt; (XT 127L · 48 · 76.918)" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=10;fillColor=#1e222b;strokeColor=#4c5363;fontColor=#eef0f4;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="295" y="425" width="335" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="b1_prune" value="&lt;b&gt;Deployment-Pruning:&lt;/b&gt; LightGBM_r130_BAG_L1 + 5 ungenutzte L2-Modelle entfernt" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#14171d;strokeColor=#6b7280;fontColor=#9aa3b2;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="295" y="625" width="335" height="52" as="geometry" />
+        </mxCell>
+
+        <!-- Spalte 3: Stack Level 2 im unteren Korridor (keine L1->L3 Kreuzung!) -->
+        <mxCell id="b1_l2_bus" value="&lt;b&gt;L2-Feature-Vektor (29 Spalten)&lt;/b&gt;&lt;br&gt;18 Basis/Stufe-2 + 11 L1-OOFs" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1e222b;strokeColor=#4c5363;fontColor=#eef0f4;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="700" y="388" width="230" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="b1_l2_grp" value="&lt;b&gt;Stack Level 2 (16 Booster · 1.452 Bäume)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;spacingTop=8;fillColor=#14171d;strokeColor=#4c5363;fontColor=#eef0f4;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="700" y="468" width="230" height="205" as="geometry" />
+        </mxCell>
+        <mxCell id="b1_l2_cat" value="&lt;b&gt;CatBoost_BAG_L2&lt;/b&gt; · &lt;b&gt;18,2 % (4/22)&lt;/b&gt;&lt;br&gt;8 Folds · 936 Bäume · RMSE 72.526" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#182b22;strokeColor=#55c282;fontColor=#eef0f4;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="713" y="510" width="204" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="b1_l2_xt" value="&lt;b&gt;LightGBMXT_BAG_L2&lt;/b&gt; · &lt;b&gt;9,1 % (2/22)&lt;/b&gt;&lt;br&gt;8 Folds · 516 Bäume · RMSE 72.617" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#192736;strokeColor=#5fa8ec;fontColor=#eef0f4;fontSize=11.5;" vertex="1" parent="1">
+          <mxGeometry x="713" y="590" width="204" height="64" as="geometry" />
+        </mxCell>
+
+        <!-- Spalte 4: Level 3 -->
+        <mxCell id="b1_l3" value="&lt;b&gt;WeightedEnsemble_L3&lt;/b&gt;&lt;br&gt;(Greedy Caruana · 7 aktive Modelle)&lt;br&gt;&lt;br&gt;&lt;b&gt;OOF-RMSE: 72.487,46 USD&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#9aa3b2&quot;&gt;Holdout-RMSE: 69.504,68 USD&lt;/font&gt;&lt;br&gt;&lt;br&gt;• 72,7 % L1-Direkt + 27,3 % L2-Stack&lt;br&gt;• 59,1 % CatBoost + 40,9 % LightGBM" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2b2418;strokeColor=#e5a93c;strokeWidth=2;fontColor=#eef0f4;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="990" y="135" width="250" height="310" as="geometry" />
+        </mxCell>
+
+        <!-- Kanten links -> L1 -->
+        <mxCell id="be1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8b95a7;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="b1_s1" target="b1_mae">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="be2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#5fa8ec;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="b1_mae" target="b1_mse">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="be3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#e5a93c;strokeWidth=1.5;endArrow=block;endFill=1;" edge="1" parent="1" source="b1_mse" target="b1_in">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="be4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#e5a93c;strokeWidth=1.6;endArrow=block;endFill=1;exitX=1;exitY=0.35;entryX=0;entryY=0.5;" edge="1" parent="1" source="b1_in" target="b1_l1_grpA">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="be5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8b95a7;strokeWidth=1.5;endArrow=block;endFill=1;exitX=1;exitY=0.65;entryX=0;entryY=0.5;" edge="1" parent="1" source="b1_in" target="b1_l1_grpB">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Kanten L1 -> L2 Bus -> L2 -->
+        <mxCell id="be6" value="11 OOF" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8b95a7;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#eef0f4;labelBackgroundColor=#14171d;fontSize=11;exitX=1;exitY=0.95;entryX=0;entryY=0.35;" edge="1" parent="1" source="b1_l1_grpA" target="b1_l2_bus">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="be7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8b95a7;strokeWidth=1.5;endArrow=block;endFill=1;exitX=1;exitY=0.4;entryX=0;entryY=0.7;" edge="1" parent="1" source="b1_l1_grpB" target="b1_l2_bus">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="be8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#8b95a7;strokeWidth=1.6;endArrow=block;endFill=1;" edge="1" parent="1" source="b1_l2_bus" target="b1_l2_grp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Skip-Kanten L1 -> L3 (sauber im freien oberen Korridor) -->
+        <mxCell id="bw1" value="27,3%" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#55c282;strokeWidth=2.2;endArrow=block;endFill=1;fontColor=#55c282;labelBackgroundColor=#14171d;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.12;" edge="1" parent="1" source="b1_m1" target="b1_l3">
+          <mxGeometry x="-0.25" relative="1" as="geometry"><mxPoint as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="bw2" value="18,2%" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#5fa8ec;strokeWidth=1.8;endArrow=block;endFill=1;fontColor=#5fa8ec;labelBackgroundColor=#14171d;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.24;" edge="1" parent="1" source="b1_m2" target="b1_l3">
+          <mxGeometry x="-0.25" relative="1" as="geometry"><mxPoint as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="bw3" value="13,6%" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#55c282;strokeWidth=1.6;endArrow=block;endFill=1;fontColor=#55c282;labelBackgroundColor=#14171d;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.36;" edge="1" parent="1" source="b1_m3" target="b1_l3">
+          <mxGeometry x="-0.25" relative="1" as="geometry"><mxPoint as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="bw4" value="9,1%" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#5fa8ec;strokeWidth=1.4;endArrow=block;endFill=1;fontColor=#5fa8ec;labelBackgroundColor=#14171d;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.48;" edge="1" parent="1" source="b1_m4" target="b1_l3">
+          <mxGeometry x="-0.25" relative="1" as="geometry"><mxPoint as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="bw5" value="4,5%" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#5fa8ec;strokeWidth=1.2;endArrow=block;endFill=1;fontColor=#5fa8ec;labelBackgroundColor=#14171d;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.60;" edge="1" parent="1" source="b1_m5" target="b1_l3">
+          <mxGeometry x="-0.25" relative="1" as="geometry"><mxPoint as="offset" /></mxGeometry>
+        </mxCell>
+
+        <!-- Kanten L2 -> L3 -->
+        <mxCell id="bw6" value="18,2%" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#55c282;strokeWidth=2;endArrow=block;endFill=1;fontColor=#55c282;labelBackgroundColor=#14171d;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.78;" edge="1" parent="1" source="b1_l2_cat" target="b1_l3">
+          <mxGeometry x="-0.3" relative="1" as="geometry"><mxPoint as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="bw7" value="9,1%" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#5fa8ec;strokeWidth=1.5;endArrow=block;endFill=1;fontColor=#5fa8ec;labelBackgroundColor=#14171d;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.90;" edge="1" parent="1" source="b1_l2_xt" target="b1_l3">
+          <mxGeometry x="-0.3" relative="1" as="geometry"><mxPoint as="offset" /></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

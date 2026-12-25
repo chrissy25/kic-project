@@ -1,0 +1,148 @@
+{
+  "backend_id": "autogluon-lgbm",
+  "backend_name": "Backend 1: LGBM (MAE/MSE) + AutoGluon (Original)",
+  "summary": "Referenzlauf · Kennzahlen und Diagramme zeigen einen früheren Lauf. Eigene Ergebnisse können abweichen. Dieses Backend kombiniert 16 Basis-Features (inkl. der zwei Altersgruppen-Mittelwerte milage_with_age und Mileage_per_Year_with_age) mit 10 vorgeschalteten LightGBM-Meta-Modellen (5x MAE, 5x MSE) und einem 3-stufigen AutoGluon-Stacking-Ensemble aus insgesamt 114 aktiven Boostern (16.639 Entscheidungsbäumen).",
+  "kpis": [
+    {
+      "label": "Trainingsbasis (ohne Test-Blend)",
+      "value": "192.542 Zeilen",
+      "note": "188.533 aus train.csv + 4.009 reale Zeilen aus used_cars.csv; 57-Marken-Katalog aus used_cars.csv."
+    },
+    {
+      "label": "Stufe 1 & 2 (Features + Meta-Bäume)",
+      "value": "16 + 2 Features · 10× LGBM",
+      "note": "5× MAE (2.064 Bäume) + 5× MSE (165 Bäume) liefern LGBM_MAE und LGBM_MSE_diff ohne Nested-Leakage."
+    },
+    {
+      "label": "Aktives AutoGluon-Ensemble",
+      "value": "114 Booster · 16.639 Bäume",
+      "note": "10× Stufe 2 + 88× L1 (11×8 Folds) + 16× L2 (2×8 Folds); 59,09 % CatBoost / 40,91 % LightGBM."
+    },
+    {
+      "label": "Validierungs- & Holdout-Güte",
+      "value": "OOF 72.487 USD · Holdout 69.505 USD",
+      "note": "Sieger beim 80/20-Holdout-RMSE (69.504,68 USD); MAE 18.823,12 USD, Median AE 8.377,31 USD."
+    }
+  ],
+  "diagrams": [
+    {
+      "id": "pipeline",
+      "section_title": "1. Wie trainiert wurde: 3-Stufen-Pipeline & Leckage-Schutz",
+      "description": "Offline-Vortraining über train.py --time-limit 600 mit getrennter Live-Inferenz in app.py. Stufe 1 clippt Vehicle_Age >= 1, markiert 15 Luxusmarken, ersetzt seltene Kategorien (< 100 Vorkommen in model [495], engine [414], ext_col [64], int_col [36], transmission [32]) durch \"noise\" und normiert Leerwerte auf \"missing\" (brand [58], fuel_type [8], accident [3], clean_title [2]; Train-MPY-Fallback 8.684,83 mi/Jahr).",
+      "title": "3-Stufen Trainings- & Inferenz-Pipeline (Backend 1)",
+      "mermaid_file": "training-pipeline.mmd",
+      "drawio_file": "training-pipeline.drawio",
+      "caption_mermaid": "Datenfluss von 192.542 Trainingszeilen (bzw. 1 Live-Anfrage) über 16 Basis-Features und 10× LightGBM ins AutoGluon-Stacking.",
+      "caption_drawio": "Interaktiver Draw.io-Graph für Backend 1 (Zoom/Lightbox über Werkzeugleiste oben links)."
+    },
+    {
+      "id": "ensemble",
+      "section_title": "2. Entscheidungsbaum-Kombinationen & Gewichte im Ensemble",
+      "description": "WeightedEnsemble_L3 mischt 7 aktive Modelle in 22 Caruana-Schritten: 72,73 % entfallen auf 5 Level-1-Modelle mit Direktpfad (16/22) und 27,27 % auf 2 Level-2-Stacker (6/22, trainiert auf 29 Features = 18 Input-Features + 11 L1-OOF-Prognosen).",
+      "title": "Ensemble-Graph Backend 1 (114 Booster · 16.639 Bäume)",
+      "mermaid_file": "ensemble.mmd",
+      "drawio_file": "ensemble.drawio",
+      "caption_mermaid": "Alle 10 Stufe-2-Booster, 11 L1-Modelle (Gruppe A + B), 2 L2-Stacker und exakte L3-Gewichte.",
+      "caption_drawio": "Draw.io-Architekturgraph für Backend 1 mit gewichteten Skip-Verbindungen zu WeightedEnsemble_L3."
+    }
+  ],
+  "l3_weights": [
+    {
+      "model": "CatBoost_BAG_L1",
+      "type": "L1 · CatBoost Symmetric (D6)",
+      "folds_trees": "8 → 1.357",
+      "oof_rmse": "72.540 USD",
+      "weight": "27,27 % (6/22)"
+    },
+    {
+      "model": "LightGBM_r96_BAG_L1",
+      "type": "L1 · LightGBM Extra-Trees (16L)",
+      "folds_trees": "8 → 3.375",
+      "oof_rmse": "72.571 USD",
+      "weight": "18,18 % (4/22)"
+    },
+    {
+      "model": "CatBoost_BAG_L2",
+      "type": "L2 · CatBoost Stacker (29 Features)",
+      "folds_trees": "8 → 936",
+      "oof_rmse": "72.526 USD",
+      "weight": "18,18 % (4/22)"
+    },
+    {
+      "model": "CatBoost_r137_BAG_L1",
+      "type": "L1 · CatBoost Symmetric (D4)",
+      "folds_trees": "8 → 1.973",
+      "oof_rmse": "72.545 USD",
+      "weight": "13,64 % (3/22)"
+    },
+    {
+      "model": "LightGBMXT_BAG_L1",
+      "type": "L1 · LightGBM Extra-Trees (31L)",
+      "folds_trees": "8 → 635",
+      "oof_rmse": "72.603 USD",
+      "weight": "9,09 % (2/22)"
+    },
+    {
+      "model": "LightGBMXT_BAG_L2",
+      "type": "L2 · LightGBM XT Stacker (29 Features)",
+      "folds_trees": "8 → 516",
+      "oof_rmse": "72.617 USD",
+      "weight": "9,09 % (2/22)"
+    },
+    {
+      "model": "LightGBM_r131_BAG_L1",
+      "type": "L1 · LightGBM Leaf-wise (53L)",
+      "folds_trees": "8 → 1.806",
+      "oof_rmse": "72.754 USD",
+      "weight": "4,55 % (1/22)"
+    }
+  ],
+  "l2_feeders_note": "Reine OOF-Zulieferer für CatBoost_BAG_L2 und LightGBMXT_BAG_L2 (0 % Direktgewicht in L3): CatBoost_r177_BAG_L1 (773 Bäume, RMSE 72.568), CatBoost_r9_BAG_L1 (Depthwise D8, 792 Bäume, RMSE 72.652), CatBoost_r13_BAG_L1 (Symmetric D8, 1.206 Bäume, RMSE 72.669), LightGBM_BAG_L1 (31L, 460 Bäume, RMSE 72.820), LightGBMLarge_BAG_L1 (128L, 533 Bäume, RMSE 73.500), LightGBM_r188_BAG_L1 (XT 127L, 48 Bäume, RMSE 76.918). Durch clone_for_deployment() wurden LightGBM_r130_BAG_L1 und 5 ungenutzte L2-Kandidaten aus der Inferenz entfernt.",
+  "tree_families": [
+    {
+      "family": "Stufe 2: LightGBM MAE & MSE",
+      "variants": "mae_fold0..4, mse_fold0..4 (je 5 Folds)",
+      "strategy": "Leaf-wise (31 Leaves), Early-Stopping 200",
+      "role": "Erzeugt ausreißerrobusten Median (LGBM_MAE, 2.064 Bäume) und Ausreißer-Aufschlag (LGBM_MSE_diff, 165 Bäume)."
+    },
+    {
+      "family": "LightGBM Standard",
+      "variants": "LightGBM, LightGBM_r131",
+      "strategy": "Leaf-wise (Best-First), 31 bzw. 53 Leaves",
+      "role": "Asymmetrische tiefe Pfade; r131 mit Lernrate 0,012 für feine Preisnischen."
+    },
+    {
+      "family": "LightGBM Extra-Trees",
+      "variants": "LightGBMXT, LightGBM_r96, LightGBM_r188",
+      "strategy": "extra_trees=True (zufällige Split-Schwellen)",
+      "role": "Varianzreduktion bei verrauschten S4E9-Daten; r96 (16 Leaves, min_data=48) liefert 18,18 % in L3."
+    },
+    {
+      "family": "LightGBM Large",
+      "variants": "LightGBMLarge",
+      "strategy": "num_leaves=128, min_data_in_leaf=3",
+      "role": "Hohe Kapazität als L2-OOF-Zulieferer für seltene Ausstattungs-Kombinationen."
+    },
+    {
+      "family": "CatBoost SymmetricTree",
+      "variants": "CatBoost, CatBoost_r137, CatBoost_r177, CatBoost_r13",
+      "strategy": "Oblivious Trees (Tiefe 4, 6, 8) + Ordered CTR (3–5)",
+      "role": "Identischer Split pro Baumebene + Online-Target-Statistiken für brand/model/engine; trägt 59,09 % in L3."
+    },
+    {
+      "family": "CatBoost Depthwise",
+      "variants": "CatBoost_r9",
+      "strategy": "grow_policy=\"Depthwise\" (Tiefe 8, CTR 2)",
+      "role": "Asymmetrisches ebenenweises Wachstum als strukturelle Diversität zu SymmetricTrees."
+    }
+  ],
+  "holdout_metrics": {
+    "split_note": "80/20-Holdout-Vergleich (evaluate.py, 154.033 Train / 38.509 Test, 180s Budget, Seed 42)",
+    "rmse": "69.504,68 USD (Sieger RMSE)",
+    "mae": "18.823,12 USD",
+    "median_ae": "8.377,31 USD",
+    "mape": "52,74 %",
+    "r2": "0,16877",
+    "within_10_20": "18,36 % / 35,10 %"
+  }
+}

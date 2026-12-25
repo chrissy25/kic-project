@@ -1,0 +1,54 @@
+flowchart LR
+  classDef base fill:#1e222b,stroke:#4c5363,color:#eef0f4
+  classDef gbm fill:#192736,stroke:#5fa8ec,color:#eef0f4
+  classDef cat fill:#182b22,stroke:#55c282,color:#eef0f4
+  classDef ens fill:#2b2418,stroke:#e5a93c,color:#eef0f4
+  classDef prune fill:#14171d,stroke:#6b7280,stroke-dasharray:4 4,color:#9aa3b2
+
+  S1["Stufe 1: 15 Basis-Features<br/>inkl. Mileage_ratio"]:::cat
+  MAE["5x LGBM MAE<br/>2.075 Baeume -> LGBM_MAE"]:::gbm
+  MSE["5x LGBM MSE<br/>152 Baeume -> LGBM_MSE_diff"]:::gbm
+  IN["17 AutoGluon-Features<br/>122 aktive Booster | 18.093 Baeume"]:::ens
+
+  S1 --> MAE --> IN
+  S1 --> MSE --> IN
+
+  subgraph L1A["Level 1 Gruppe A: Direktgewicht in L3 + L2-Input (64,0 % in L3)"]
+    C1["CatBoost_BAG_L1<br/>Symmetric D6 | 1.660 Baeume | 44,0 %"]:::cat
+    C9["CatBoost_r9_BAG_L1<br/>Depthwise D8 | 1.183 Baeume | 12,0 %"]:::cat
+    G96["LightGBM_r96_BAG_L1<br/>Extra-Trees 16L | 2.793 Baeume | 8,0 %"]:::gbm
+  end
+
+  subgraph L1B["Level 1 Gruppe B: 7 reine L2-OOF-Zulieferer (0 % direkt in L3)"]
+    L1OOF["CatBoost_r137 (2.384) | CatBoost_r177 (992) | CatBoost_r13 (413)<br/>LightGBMXT (614) | LightGBM_r131 (1.968)<br/>LightGBM (486) | LightGBMLarge (501)"]:::base
+    PRUNE["Geprunt: CatBoost_r50/r69, LightGBM_r130/r161/r188"]:::prune
+  end
+
+  IN --> L1A
+  IN --> L1OOF
+
+  BUS["27 L2-Features<br/>17 Basis/Stufe-2 + 10 L1-OOF"]:::base
+  L1A --> BUS
+  L1OOF --> BUS
+
+  subgraph L2["Level 2: 4 Stacker (32 Booster | 2.872 Baeume)"]
+    C177_2["CatBoost_r177_BAG_L2<br/>8 Folds | 638 Baeume | 20,0 %"]:::cat
+    C2["CatBoost_BAG_L2<br/>8 Folds | 1.208 Baeume | 8,0 %"]:::cat
+    G2["LightGBM_BAG_L2<br/>8 Folds | 473 Baeume | 4,0 %"]:::gbm
+    GL2["LightGBMLarge_BAG_L2<br/>8 Folds | 553 Baeume | 4,0 %"]:::gbm
+  end
+
+  BUS --> C177_2
+  BUS --> C2
+  BUS --> G2
+  BUS --> GL2
+
+  L3["WeightedEnsemble_L3<br/>OOF-RMSE: 72.433,80 USD<br/>Holdout-MAE: 18.807,76 USD<br/>84,0 % CatBoost | 16,0 % LightGBM"]:::ens
+
+  C1 -->|44,0%| L3
+  C9 -->|12,0%| L3
+  G96 -->|8,0%| L3
+  C177_2 -->|20,0%| L3
+  C2 -->|8,0%| L3
+  G2 -->|4,0%| L3
+  GL2 -->|4,0%| L3

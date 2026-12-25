@@ -1,0 +1,42 @@
+flowchart TB
+  classDef base fill:#1e222b,stroke:#4c5363,color:#eef0f4
+  classDef gbm fill:#192736,stroke:#5fa8ec,color:#eef0f4
+  classDef cat fill:#182b22,stroke:#55c282,color:#eef0f4
+  classDef ens fill:#2b2418,stroke:#e5a93c,color:#eef0f4
+
+  subgraph DATA["1. Datenbasis (Offline train.py) &amp; Live-Anfrage"]
+    direction LR
+    TR["S4E9 train.csv<br/>188.533 Zeilen"]:::base --> FULL["192.542 Trainingszeilen<br/>Kein test.csv / Blend"]:::ens
+    UC["used_cars.csv<br/>4.009 reale Zeilen<br/>57-Marken-Katalog"]:::base --> FULL
+    LIVE["Live-Request (POST /predict)<br/>1 Fahrzeug (11 Rohfelder)"]:::gbm
+  end
+
+  subgraph S1["2. Stufe 1: Feature Engineering Backend 1 (pipeline.py)"]
+    direction LR
+    FE["Vehicle_Age >= 1, MPY, Is_Luxury_Brand (15)<br/>Seltene &lt;100 -> noise | Leer -> missing"]:::base
+    FE --> B1F["16 Basis-Features<br/>+ milage_with_age<br/>+ Mileage_per_Year_with_age"]:::gbm
+  end
+
+  subgraph S2["3. Stufe 2: 10x LightGBM (5-Fold OOF ohne Nested-Leakage)"]
+    direction LR
+    MAE["5x LightGBM MAE (L1)<br/>[359, 163, 678, 284, 580] = 2.064 Baeume<br/>-> LGBM_MAE (Median)"]:::gbm
+    MSE["5x LightGBM MSE (L2)<br/>[23, 31, 51, 23, 37] = 165 Baeume<br/>-> LGBM_MSE_diff (MSE - MAE)"]:::gbm
+    MAE --> OUT2["18 Features fuer Stufe 3<br/>16 Basis + LGBM_MAE + LGBM_MSE_diff"]:::ens
+    MSE --> OUT2
+  end
+
+  subgraph S3["4. Stufe 3: AutoGluon best_quality (GBM + CAT, 600s)"]
+    direction LR
+    L1["Level 1: 8-Fold Bagging<br/>11 Modelle | 88 Booster | 12.958 Baeume"]:::cat
+    L2["Level 2: Stacker (29 Features)<br/>2 Modelle | 16 Booster | 1.452 Baeume"]:::cat
+    L3["Level 3: WeightedEnsemble_L3<br/>OOF-RMSE: 72.487,46 USD"]:::ens
+    API["clone_for_deployment()<br/>114 Booster | 16.639 Baeume -> USD"]:::ens
+    L1 --> L2 --> L3 --> API
+    L1 -. 72,7 % Skip-Gewicht .-> L3
+  end
+
+  FULL --> FE
+  LIVE -. identische Transform .-> FE
+  B1F --> MAE
+  B1F --> MSE
+  OUT2 --> L1

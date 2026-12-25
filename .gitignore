@@ -1,0 +1,35 @@
+# Python, notebooks and local tools
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.coverage
+htmlcov/
+.agents/
+.hallmark/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+
+# Local credentials
+.env
+.env.*
+!.env.example
+kaggle.json
+.access_token
+*.pem
+
+# Training inputs, exports and generated models
+data/*
+!data/README.md
+artifacts/
+AutogluonModels/
+*.pkl
+*.joblib
+*.csv
+*.zip
+results/local*.json

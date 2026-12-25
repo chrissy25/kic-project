@@ -1,0 +1,42 @@
+{
+  "train_rows": 154033,
+  "holdout_rows": 38509,
+  "time_limit_sec": 180,
+  "seed": 42,
+  "winner_by_rmse": "backend_autogluon",
+  "winner_by_mae": "backend_mileage_ratio",
+  "results": [
+    {
+      "backend": "backend_autogluon",
+      "best_model": "WeightedEnsemble_L2",
+      "metrics": {
+        "rmse": 69504.68,
+        "mae": 18823.12,
+        "median_ae": 8377.31,
+        "mape_pct": 52.74,
+        "r2": 0.16877,
+        "within_10pct": 18.36,
+        "within_20pct": 35.1,
+        "mae_under_20k": 8225.62,
+        "mae_20k_to_60k": 13398.83,
+        "mae_over_60k": 53258.81
+      }
+    },
+    {
+      "backend": "backend_mileage_ratio",
+      "best_model": "WeightedEnsemble_L2",
+      "metrics": {
+        "rmse": 69541.0,
+        "mae": 18807.76,
+        "median_ae": 8327.39,
+        "mape_pct": 52.43,
+        "r2": 0.1679,
+        "within_10pct": 18.44,
+        "within_20pct": 35.15,
+        "mae_under_20k": 8149.6,
+        "mae_20k_to_60k": 13405.07,
+        "mae_over_60k": 53288.5
+      }
+    }
+  ]
+}
